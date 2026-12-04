@@ -84,7 +84,7 @@ class VRDashboardBarHook extends Logger {
     this.renderRightSideButtons();
   }
 
-  renderRightSideButtons() {
+  private renderRightSideButtons() {
     const arr = [];
     for (const button of this.rightSideButtons) {
       arr.push(

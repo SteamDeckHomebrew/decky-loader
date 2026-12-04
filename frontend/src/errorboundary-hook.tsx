@@ -104,8 +104,30 @@ class ErrorBoundaryHook extends Logger {
       return callOriginal;
     });
     // Small hack that gives us a lot more flexibility to force rerenders.
-    ErrorBoundary.prototype._deckyForceRerender = function (this: any) {
-      this.setState({ ...this.state, _deckyForceRerender: true });
+    ErrorBoundary.prototype._deckyForceRerender = function (this: any, targetFiber?: any) {
+      if (!targetFiber) {
+        this.setState({ ...this.state, _deckyForceRerender: true });
+        return;
+      }
+      const ALL_LANES = 0x3fffffff;
+      for (let f = targetFiber; f; f = f.return) {
+        f.lanes = (f.lanes || 0) | ALL_LANES;
+        f.childLanes = (f.childLanes || 0) | ALL_LANES;
+        if (f.alternate) {
+          f.alternate.lanes = (f.alternate.lanes || 0) | ALL_LANES;
+          f.alternate.childLanes = (f.alternate.childLanes || 0) | ALL_LANES;
+        }
+        if (f.stateNode === this) break;
+      }
+      for (const tf of [targetFiber, targetFiber.child]) {
+        if (tf && tf.memoizedProps && typeof tf.memoizedProps === 'object') {
+          tf.memoizedProps = { ...tf.memoizedProps, _deckyRev: {} };
+        }
+        if (tf?.alternate?.memoizedProps && typeof tf.alternate.memoizedProps === 'object') {
+          tf.alternate.memoizedProps = { ...tf.alternate.memoizedProps, _deckyRev: {} };
+        }
+      }
+      this.forceUpdate();
     };
   }
 

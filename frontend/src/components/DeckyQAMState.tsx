@@ -1,5 +1,6 @@
 import { QuickAccessTab } from '@decky/ui';
 import { FC, ReactNode, createContext, useContext, useEffect, useState } from 'react';
+
 import Logger from '../logger';
 
 export interface Tab {
@@ -115,9 +116,7 @@ export const DeckyQAMStateContextProvider: FC<Props> = ({ children, deckyQAMStat
   const removePatch = deckyQAMState.removePatch.bind(deckyQAMState);
 
   return (
-    <DeckyQAMStateContext.Provider
-      value={{ ...publicDeckyQAMState, add, removeById, addPatch, removePatch, visible }}
-    >
+    <DeckyQAMStateContext.Provider value={{ ...publicDeckyQAMState, add, removeById, addPatch, removePatch, visible }}>
       {children}
     </DeckyQAMStateContext.Provider>
   );

@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@decky/ui':
-        specifier: ^5.0.3
-        version: 5.0.3
+        specifier: ^5.0.4
+        version: 5.0.4
       compare-versions:
         specifier: ^6.1.1
         version: 6.1.1
@@ -222,8 +222,8 @@ packages:
   '@decky/api@1.2.0':
     resolution: {integrity: sha512-QT+kayqA32YQQNgGwqqoRZ2iAfmdyYa9BgCtpGojyPn/QdhGxG9Lu4+EVek9ZI2CC7ppWgvsoh+sOe1Hodzg4w==}
 
-  '@decky/ui@5.0.3':
-    resolution: {integrity: sha512-x7vaf4GFVqj+ejeRjqkn6/DJzNkYEDX7S3qB9xLMFs1Dda2noI4HXbUAO/3bWMYLU1JFjnm4kepa5fBrti0RDg==}
+  '@decky/ui@5.0.4':
+    resolution: {integrity: sha512-DAqNvxRCJRVymSIjSXoods3JO/H0d2o8+Xe9FP8GWvlXaoOUrkHs7mI2tpa5/tmrwTMIEnw5hFTNpzUMc2trgQ==}
 
   '@esbuild/aix-ppc64@0.20.2':
     resolution: {integrity: sha512-D+EBOJHXdNZcLJRBkhENNG8Wji2kgc9AZ9KiPr1JuZjsNtyHzrsfLRrY0tk2H2aoFu6RANO1y1iPPUCDYWkb5g==}
@@ -2323,9 +2323,9 @@ snapshots:
 
   '@decky/api@1.2.0':
     dependencies:
-      '@decky/ui': 5.0.3
+      '@decky/ui': 5.0.4
 
-  '@decky/ui@5.0.3': {}
+  '@decky/ui@5.0.4': {}
 
   '@esbuild/aix-ppc64@0.20.2':
     optional: true

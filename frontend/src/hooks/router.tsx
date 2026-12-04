@@ -111,7 +111,7 @@ class RouterHook extends Logger {
       const errorBoundaryNode = findInTree(routerNode, (e) => e?.stateNode?._deckyForceRerender, {
         walkable: ['return'],
       });
-      errorBoundaryNode?.stateNode?._deckyForceRerender?.();
+      errorBoundaryNode?.stateNode?._deckyForceRerender?.(routerNode);
     }
   }
 
@@ -140,7 +140,7 @@ class RouterHook extends Logger {
       const errorBoundaryNode = findInTree(routerNode, (e) => e?.stateNode?._deckyForceRerender, {
         walkable: ['return'],
       });
-      errorBoundaryNode?.stateNode?._deckyForceRerender?.();
+      errorBoundaryNode?.stateNode?._deckyForceRerender?.(routerNode);
       // this.debug("desktop router node", routerNode);
       // // Patch the component globally
       // this.desktopRouterPatch = afterPatch(routerNode.type.prototype, 'render', this.handleDesktopRouterRender.bind(this));

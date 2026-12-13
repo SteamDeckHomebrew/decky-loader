@@ -7,6 +7,19 @@ export LOG_LEVEL="DEBUG"
 supervisor=supervise-daemon
 directory="${HOMEBREW_FOLDER}/services"
 command="${HOMEBREW_FOLDER}/services/PluginLoader"
+if [ "$(id -u)" -eq 0 ]; then
+	output_log="/var/log/plugin_loader.log"
+	error_log="/var/log/plugin_loader.log"
+else
+	output_log="${HOMEBREW_FOLDER}/logs/plugin_loader.log"
+	error_log="${HOMEBREW_FOLDER}/logs/plugin_loader.log"
+fi
+
+start_pre() {
+	if [ "$(id -u)" -ne 0 ]; then
+		mkdir -p "${HOMEBREW_FOLDER}/logs"
+	fi
+}
 
 depend() {
 	need net

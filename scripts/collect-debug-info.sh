@@ -39,8 +39,25 @@ done
 echo -e "\tPlugin information saved to \"$plugin_info_file\""
 echo ""
 echo -e "\tCollecting backend logs..."
-echo -e "\tRunning command: journalctl -b0  -u plugin_loader.service > \"$backend_info_file\""
-journalctl -b0 -u plugin_loader.service > "$backend_info_file"
+if [ -d /run/systemd/system ]; then
+  echo -e "\tRunning command: journalctl -b0 -u plugin_loader.service > \"$backend_info_file\""
+  journalctl -b0 -u plugin_loader.service > "$backend_info_file"
+elif [ -d /run/openrc ] || PATH="$PATH:/sbin:/usr/sbin" command -v rc-service >/dev/null 2>&1; then
+  log_file="/var/log/plugin_loader.log"
+  [ -f "$log_file" ] || log_file="$HOME/homebrew/logs/plugin_loader.log"
+  if [ -r "$log_file" ]; then
+    echo -e "\tRunning command: tail -n 500 \"$log_file\" > \"$backend_info_file\""
+    tail -n 500 "$log_file" > "$backend_info_file"
+  elif [ -f "$log_file" ] && sudo -n tail -n 500 "$log_file" > "$backend_info_file" 2>/dev/null; then
+    echo -e "\tCollected logs from $log_file"
+  else
+    echo -e "\tRunning command: rc-service plugin_loader status > \"$backend_info_file\""
+    PATH="$PATH:/sbin:/usr/sbin" rc-service plugin_loader status > "$backend_info_file" 2>&1 || true
+  fi
+else
+  echo -e "\tUnsupported service manager, skipping backend logs..."
+  : > "$backend_info_file"
+fi
 echo ""
 echo -e "\tCollecting frontend logs..."
 echo -e "\tRunning command: cp \"$HOME/.steam/steam/logs/cef_log.txt\" \"$frontend_info_file\""

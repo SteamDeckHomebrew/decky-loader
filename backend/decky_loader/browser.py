@@ -291,8 +291,8 @@ class PluginBrowser:
                 if not isInstalled:
                     current_plugin_order = self.settings.getSetting("pluginOrder")
                     current_plugin_order.append(name)
-                    self.settings.setSetting("pluginOrder", current_plugin_order)
-                    logger.debug("Plugin %s was added to the pluginOrder setting", name)
+                self.settings.setSetting("pluginOrder", current_plugin_order)
+                logger.debug("Plugin %s was added to the pluginOrder setting", name)
                 await self.loader.import_plugin(path.join(plugin_dir, "main.py"), plugin_folder)
             elif not chown_ret:
                 logger.error("Could not chown plugin")

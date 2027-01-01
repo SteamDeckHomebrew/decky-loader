@@ -2,7 +2,7 @@ from re import compile
 from asyncio import Lock, create_subprocess_exec
 from asyncio.subprocess import PIPE, DEVNULL, STDOUT, Process
 from subprocess import call as call_sync
-import os, pwd, grp, sys, logging
+import os, pwd, grp, sys, logging, shutil
 from typing import IO, Any, Mapping
 from ..enums import UserType
 
@@ -11,6 +11,10 @@ logger = logging.getLogger("localplatform")
 def _get_service_manager() -> str:
     try:
         if isinstance(os.getenv("LINUX_SERVICE_MANAGER"), str): return os.getenv("LINUX_SERVICE_MANAGER") # pyright: ignore[reportReturnType]
+        if os.path.isdir("/run/systemd/system"):
+            return "systemd"
+        if os.path.isdir("/run/openrc"):
+            return "openrc"
         link = os.path.realpath("/sbin/init")
         if not link: raise Exception("This Linux installation doesn't have /sbin/init.")
         service = os.path.basename(link)
@@ -19,6 +23,8 @@ def _get_service_manager() -> str:
                 return "openrc"
             case _:
                 if service != "init": return service
+                if shutil.which("rc-service") is not None or os.path.exists("/sbin/rc-service"):
+                    return "openrc"
                 # Non-supervised or highly non-standard Linux installation
                 return "no_init"
     except:

@@ -44,6 +44,12 @@ def get_live_reload() -> bool:
 def get_keep_systemd_service() -> bool:
     return os.getenv("KEEP_SYSTEMD_SERVICE", "0") == "1"
 
+def get_service_manager() -> str:
+    if ON_LINUX:
+        from .localplatformlinux import service_manager
+        return service_manager
+    return "none"
+
 def get_use_cef_close_workaround() -> bool:
     return ON_LINUX and os.getenv("USE_CEF_CLOSE_WORKAROUND", "1") == "1"
 

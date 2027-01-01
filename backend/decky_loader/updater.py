@@ -1,11 +1,11 @@
 from __future__ import annotations
 from asyncio import sleep
 from logging import getLogger
-from os import getcwd, getenv, path, remove, mkdir
+from os import chmod as os_chmod, getcwd, getenv, path, remove, mkdir
 from typing import TYPE_CHECKING, List, TypedDict
 if TYPE_CHECKING:
     from .main import PluginManager
-from .localplatform.localplatform import chmod, service_restart, service_stop, ON_LINUX, ON_WINDOWS, ON_MAC, ON_ARM64, get_keep_systemd_service, get_selinux
+from .localplatform.localplatform import chmod, service_restart, service_stop, ON_LINUX, ON_WINDOWS, ON_MAC, ON_ARM64, get_keep_systemd_service, get_selinux, get_service_manager
 import shutil
 from typing import List, TYPE_CHECKING, TypedDict
 import zipfile
@@ -84,14 +84,21 @@ class Updater:
     def get_service_url(self):
         logger.debug("Getting service URL")
         branch = self.get_branch(self.context.settings)
+        match get_service_manager():
+            case "systemd":
+                service_ext = "service"
+            case "openrc":
+                service_ext = "openrc"
+            case _:
+                service_ext = "service"
         match branch:
             case 0:
-                url = f"https://raw.githubusercontent.com/{self.repo}/{self.git_branch}/dist/plugin_loader-release.service"
+                url = f"https://raw.githubusercontent.com/{self.repo}/{self.git_branch}/dist/plugin_loader-release.{service_ext}"
             case 1 | 2:
-                url = f"https://raw.githubusercontent.com/{self.repo}/{self.git_branch}/dist/plugin_loader-prerelease.service"
+                url = f"https://raw.githubusercontent.com/{self.repo}/{self.git_branch}/dist/plugin_loader-prerelease.{service_ext}"
             case _:
                 logger.error("You have an invalid branch set... Defaulting to prerelease service, please send the logs to the devs!")
-                url = f"https://raw.githubusercontent.com/{self.repo}/{self.git_branch}/dist/plugin_loader-prerelease.service"
+                url = f"https://raw.githubusercontent.com/{self.repo}/{self.git_branch}/dist/plugin_loader-prerelease.{service_ext}"
         return str(url)
 
     async def get_version_info(self):
@@ -253,33 +260,60 @@ class Updater:
 
         service_url = self.get_service_url()
         logger.debug("Retrieved service URL")
+        service_manager = get_service_manager()
 
         async with ClientSession() as web:
             if ON_LINUX and not get_keep_systemd_service():
-                logger.debug("Downloading systemd service")
-                # download the relevant systemd service depending upon branch
-                async with web.request("GET", service_url, ssl=helpers.get_ssl_context(), allow_redirects=True) as res:
-                    logger.debug("Downloading service file")
-                    data = await res.content.read()
-                logger.debug(str(data))
-                service_file_path = path.join(getcwd(), "plugin_loader.service")
-                try:
-                    with open(path.join(getcwd(), "plugin_loader.service"), "wb") as out:
-                        out.write(data)
-                except Exception as e:
-                    logger.error(f"Error at %s", exc_info=e)
-                with open(path.join(getcwd(), "plugin_loader.service"), "r", encoding="utf-8") as service_file:
-                    service_data = service_file.read()
-                service_data = service_data.replace("${HOMEBREW_FOLDER}", helpers.get_homebrew_path())
-                with open(path.join(getcwd(), "plugin_loader.service"), "w", encoding="utf-8") as service_file:
-                        service_file.write(service_data)
-                    
-                logger.debug("Saved service file")
-                logger.debug("Copying service file over current file.")
-                shutil.copy(service_file_path, "/etc/systemd/system/plugin_loader.service")
-                if not path.exists(path.join(getcwd(), ".systemd")):
-                    mkdir(path.join(getcwd(), ".systemd"))
-                shutil.move(service_file_path, path.join(getcwd(), ".systemd")+"/plugin_loader.service")
+                match service_manager:
+                    case "systemd":
+                        service_filename = "plugin_loader.service"
+                        service_dest = "/etc/systemd/system/plugin_loader.service"
+                        backup_dir = path.join(getcwd(), ".systemd")
+                        make_executable = False
+                    case "openrc":
+                        service_filename = "plugin_loader"
+                        if helpers.get_effective_user_id() == 0:
+                            service_dest = "/etc/init.d/plugin_loader"
+                        else:
+                            xdg_config_home = getenv("XDG_CONFIG_HOME") or path.join(path.expanduser("~"), ".config")
+                            service_dest = path.join(xdg_config_home, "rc", "init.d", "plugin_loader")
+                        backup_dir = path.join(getcwd(), ".openrc")
+                        make_executable = True
+                    case _:
+                        service_filename = None
+                        service_dest = None
+                        backup_dir = None
+                        make_executable = False
+
+                if service_filename and service_dest and backup_dir:
+                    logger.debug(f"Downloading {service_manager} service")
+                    # download the relevant service file depending upon branch and service manager
+                    async with web.request("GET", service_url, ssl=helpers.get_ssl_context(), allow_redirects=True) as res:
+                        logger.debug("Downloading service file")
+                        if res.status != 200:
+                            logger.error(f"Failed to download service file from {service_url}: HTTP {res.status}")
+                        else:
+                            data = await res.content.read()
+                            logger.debug(str(data))
+                            service_file_path = path.join(getcwd(), service_filename)
+                            try:
+                                service_data = data.decode("utf-8").replace("${HOMEBREW_FOLDER}", helpers.get_homebrew_path())
+                                with open(service_file_path, "w", encoding="utf-8") as service_file:
+                                    service_file.write(service_data)
+
+                                logger.debug("Saved service file")
+                                logger.debug("Copying service file over current file.")
+                                if path.isdir(path.dirname(service_dest)):
+                                    shutil.copy(service_file_path, service_dest)
+                                    if make_executable:
+                                        os_chmod(service_dest, 0o755)
+                                else:
+                                    logger.warning(f"Service destination directory does not exist: {path.dirname(service_dest)}")
+                                if not path.exists(backup_dir):
+                                    mkdir(backup_dir)
+                                shutil.move(service_file_path, path.join(backup_dir, service_filename))
+                            except Exception as e:
+                                logger.error("Error updating service file", exc_info=e)
             
         await self.download_decky_binary(download_url, version, size_in_bytes=size_in_bytes)
 

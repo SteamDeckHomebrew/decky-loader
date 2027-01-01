@@ -92,6 +92,15 @@ class PluginWrapper:
         while self._socket.active:
             try:
                 line = await self._socket.read_single_line()
+                if line is None and self.proc and not self.proc.is_alive():
+                    self.log.error(f"{self.get_display_name()} exited unexpectedly (exit code {self.proc.exitcode})")
+                    await self._socket.close_socket_connection()
+                    for request in self._method_call_requests.values():
+                        request.cancel()
+                    self._method_call_requests = {}
+                    return
+                if line is None:
+                    await sleep(0.5)
                 if line != None:
                     res = loads(line)
                     if res["type"] == SocketMessageType.EVENT.value:

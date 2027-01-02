@@ -44,6 +44,7 @@ class Updater:
         self.isSupported: bool = ON_LINUX
         self.repo = getenv('DECKY_REPO', 'SteamDeckHomebrew/decky-loader')
         self.git_branch = getenv('DECKY_BRANCH', 'dirty')
+        self.git_pr = getenv('DECKY_PR', None)
 
         try:
             self.currentBranch = self.get_branch(self.context.settings)
@@ -98,6 +99,7 @@ class Updater:
             "current": self.localVer,
             "repo": self.repo,
             "gitBranch": self.git_branch,
+            "gitPR": self.git_pr,
             "remote": self.remoteVer,
             "all": self.allRemoteVers,
             "updatable": self.localVer != "unknown" and self.localVer != "dev",
@@ -186,7 +188,8 @@ class Updater:
         if size_in_bytes == None:
             size_in_bytes = 35000000 # 35MiB, a reasonable overestimate (30.00 MiB as of 2026/10/05)
 
-        async with ClientSession() as web:
+        # GitHub release redirects can carry CSP headers larger than 8 KiB.
+        async with ClientSession(max_field_size=32 * 1024) as web:
             logger.debug("Downloading binary")
             async with web.request("GET", download_url, ssl=helpers.get_ssl_context(), allow_redirects=True) as res:
                 total = int(res.headers.get('content-length', size_in_bytes))

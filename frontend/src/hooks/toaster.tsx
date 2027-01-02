@@ -1,21 +1,20 @@
 import type { ToastData, ToastNotification } from '@decky/api';
-import { ErrorBoundary, Patch, callOriginal, findModuleExport, injectFCTrampoline, replacePatch } from '@decky/ui';
+import {
+  ESteamNotificationAction,
+  ErrorBoundary,
+  Patch,
+  callOriginal,
+  findVar,
+  injectFCTrampoline,
+  replacePatch,
+} from '@decky/ui';
 
-import Toast from './components/Toast';
-import Logger from './logger';
-
-// TODO export
-enum ToastType {
-  New,
-  Update,
-  Remove,
-}
+import Toast from '../components/Toast';
+import Logger from '../logger';
 
 declare global {
   interface Window {
     __TOASTER_INSTANCE: any;
-    settingsStore: any;
-    NotificationStore: any;
   }
 }
 
@@ -28,7 +27,10 @@ class Toaster extends Logger {
     window.__TOASTER_INSTANCE?.deinit?.();
     window.__TOASTER_INSTANCE = this;
 
-    const ValveToastRenderer = findModuleExport((e) => e?.toString?.()?.includes(`controller:"notification",method:`));
+    // TODO regex?
+    const ValveToastRenderer = findVar(
+      (e) => typeof e == 'function' && e?.toString?.()?.includes(`controller:\`notification\`,method:`),
+    );
     // TODO find a way to undo this if possible?
     const patchedRenderer = injectFCTrampoline(ValveToastRenderer);
     this.toastPatch = replacePatch(patchedRenderer, 'component', (args: any[]) => {
@@ -111,7 +113,7 @@ class Toaster extends Logger {
       }, toast.expiration);
     }
     try {
-      window.NotificationStore.ProcessNotification(info, toastData, ToastType.New);
+      window.NotificationStore.ProcessNotification(info, toastData, ESteamNotificationAction.New);
     } catch (e) {
       this.error('Error while sending toast:', e);
     }

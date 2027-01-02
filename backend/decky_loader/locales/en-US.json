@@ -251,6 +251,11 @@
             "start": "Initializing",
             "uninstalling_previous": "Uninstalling previous copy"
         },
+        "errors": {
+            "load_failed": "Unable to load the plugin store. Please try again.",
+            "update_required": "Update Decky Loader to use the plugin store."
+        },
+        "retry": "Retry",
         "store_contrib": {
             "desc": "If you would like to contribute to the Decky Plugin Store, check the SteamDeckHomebrew/decky-plugin-template repository on GitHub. Information on development and distribution is available in the README.",
             "label": "Contributing"
@@ -309,8 +314,6 @@
         "decky_store_desc": "Open Decky Store",
         "settings_desc": "Open Decky Settings"
     },
-    "undefined_repo": "",
-    "undefined_zip": "",
     "Updater": {
         "decky_updates": "Decky Updates",
         "no_patch_notes_desc": "no patch notes for this version",
@@ -328,11 +331,12 @@
     },
     "WarnThirdParty": {
         "button_idle": "Continue",
-        "button_processing_many": "Please wait {{timer}} seconds",
-        "button_processing_one": "Please wait {{timer}} second",
+        "button_processing": "Please wait {{timer}} seconds",
         "desc_repo": "The Decky Loader team does not maintain this plugin store. It and its plugins may contain malware, such as software to steal your Steam account or harm your device. By adding this store, you agree you have assumed all risks to your device.",
         "desc_zip": "The Decky Loader team has not reviewed this plugin. It may contain malware, such as software to steal your Steam account or harm your device. By installing this plugin, you agree you have assumed all risks to your device.",
         "title_repo": "Third-Party Store Selection",
         "title_zip": "Third-Party Plugin Installation"
-    }
+    },
+    "undefined_repo": "",
+    "undefined_zip": ""
 }
